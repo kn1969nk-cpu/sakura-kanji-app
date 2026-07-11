@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6c63ff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="さくら漢字">
+  <link rel="manifest" href="./manifest.json">
+  <title>さくらの漢字特訓（週次自動更新）</title>
+  <style>
+    :root {
+      --ink: #243047;
+      --muted: #68748a;
+      --primary: #6c63ff;
+      --primary-dark: #554ddb;
+      --good: #20a464;
+      --bad: #e34f5f;
+      --warn: #f4a62a;
+      --paper: #ffffff;
+      --bg: #f4f6ff;
+      --line: #dfe4f2;
+      --shadow: 0 10px 30px rgba(42, 50, 92, 0.12);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body { margin: 0; min-height: 100%; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 0%, rgba(108, 99, 255, 0.12), transparent 32%),
+        linear-gradient(180deg, #fbfbff 0%, var(--bg) 100%);
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+      overscroll-behavior-y: contain;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    button, select, textarea, input { font: inherit; }
+    button { touch-action: manipulation; }
+
+    .app {
+      width: min(100%, 760px);
+      margin: 0 auto;
+      padding: 14px 14px 28px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .brand { text-align: left; }
+    .brand h1 { margin: 0; font-size: clamp(22px, 5vw, 30px); letter-spacing: .02em; }
+    .brand p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+
+    .icon-btn {
+      width: 46px;
+      height: 46px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      color: var(--ink);
+      font-size: 23px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .card {
+      background: rgba(255,255,255,.96);
+      border: 1px solid rgba(223,228,242,.9);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .home-card { padding: 16px; margin-bottom: 14px; }
+
+    .week-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .week-row select {
+      flex: 1;
+      min-width: 0;
+      height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #fff;
+      padding: 0 12px;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+
+    .auto-badge {
+      flex: 0 0 auto;
+      min-height: 42px;
+      display: grid;
+      place-items: center;
+      padding: 0 11px;
+      border-radius: 12px;
+      background: #e9f8ef;
+      color: #187449;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .auto-note {
+      margin: -3px 0 14px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: #f4f2ff;
+      color: #554ddb;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.5;
+      text-align: left;
+    }
+
+    .week-mix {
+      margin-top: 11px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .small-btn {
+      border: 0;
+      border-radius: 12px;
+      min-height: 44px;
+      padding: 0 13px;
+      font-weight: 800;
+      cursor: pointer;
+      background: #eef0ff;
+      color: var(--primary-dark);
+    }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .progress-head strong { font-size: 18px; }
+    .progress-head span { color: var(--muted); font-size: 14px; }
+
+    .progress-track {
+      height: 14px;
+      border-radius: 999px;
+      background: #e9ecf7;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #6c63ff, #9e72ff);
+      transition: width .35s ease;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-top: 13px;
+    }
+
+    .stat {
+      background: #f7f8fe;
+      border-radius: 15px;
+      padding: 11px 6px;
+      text-align: center;
+    }
+
+    .stat b { display: block; font-size: 21px; }
+    .stat span { color: var(--muted); font-size: 12px; }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 11px;
+      margin-bottom: 14px;
+    }
+
+    .mode-btn {
+      border: 0;
+      border-radius: 19px;
+      padding: 16px;
+      min-height: 82px;
+      text-align: left;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .mode-btn .emoji { font-size: 34px; }
+    .mode-btn b { display: block; font-size: 19px; margin-bottom: 3px; }
+    .mode-btn span { display: block; font-size: 13px; opacity: .9; line-height: 1.45; }
+    .mode-practice { background: linear-gradient(135deg, #6c63ff, #8a66ea); }
+    .mode-review { background: linear-gradient(135deg, #f09b35, #ec6f5b); }
+    .mode-test { background: linear-gradient(135deg, #1f9b83, #20b56c); }
+
+    .plan-card { padding: 16px; }
+    .plan-card h2 { margin: 0 0 12px; font-size: 18px; }
+    .week-plan { display: grid; gap: 7px; }
+
+    .plan-row {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: #f7f8fe;
+      font-size: 14px;
+    }
+
+    .plan-row.today {
+      background: #eceaff;
+      outline: 2px solid rgba(108,99,255,.28);
+      font-weight: 800;
+    }
+
+    .day-chip {
+      background: #fff;
+      border-radius: 9px;
+      padding: 5px 2px;
+      text-align: center;
+      font-weight: 900;
+    }
+
+    .study-screen { display: none; }
+
+    .study-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .back-btn {
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: var(--shadow);
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .study-progress { flex: 1; }
+    .study-progress-line { height: 9px; border-radius: 999px; background: #e7eaf5; overflow: hidden; }
+    .study-progress-line > div { height: 100%; background: var(--primary); width: 0; transition: width .25s; }
+    .study-progress-text { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 5px; }
+
+    .question-card { padding: 15px; }
+
+    .question-label { color: var(--muted); font-size: 13px; font-weight: 800; letter-spacing: .08em; }
+
+    .question-text {
+      min-height: 76px;
+      display: grid;
+      place-items: center;
+      padding: 8px 4px 10px;
+      font-size: clamp(25px, 7vw, 38px);
+      font-weight: 900;
+      line-height: 1.35;
+      word-break: keep-all;
+      text-align: center;
+    }
+
+    .instruction { margin: 0 0 10px; color: var(--muted); font-size: 13px; text-align: center; }
+
+    .canvas-wrap {
+      position: relative;
+      width: min(88vw, 420px);
+      aspect-ratio: 1;
+      margin: 0 auto;
+      border: 4px solid #344057;
+      border-radius: 21px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.03);
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .canvas-wrap::before,
+    .canvas-wrap::after {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .canvas-wrap::before {
+      top: 50%; left: 0; right: 0;
+      border-top: 2px dashed #d6d9e3;
+    }
+
+    .canvas-wrap::after {
+      left: 50%; top: 0; bottom: 0;
+      border-left: 2px dashed #d6d9e3;
+    }
+
+    .diagonal {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: .38;
+      background:
+        linear-gradient(45deg, transparent calc(50% - 1px), #e5e7ef 50%, transparent calc(50% + 1px)),
+        linear-gradient(-45deg, transparent calc(50% - 1px), #e5e7ef 50%, transparent calc(50% + 1px));
+    }
+
+    #drawCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+    .answer-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: none;
+      place-items: center;
+      pointer-events: none;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      font-size: min(62vw, 290px);
+      font-weight: 700;
+      color: rgba(227,79,95,.27);
+      line-height: 1;
+    }
+
+    .result-banner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 13px auto 0;
+      width: min(88vw, 420px);
+      min-height: 58px;
+      border-radius: 16px;
+      padding: 10px 13px;
+      font-weight: 900;
+      font-size: 20px;
+    }
+
+    .result-banner.good { display: flex; color: #117944; background: #ddf7e9; }
+    .result-banner.bad { display: flex; color: #b82f40; background: #ffe5e8; }
+    .confidence { display: block; font-size: 11px; font-weight: 600; opacity: .65; }
+
+    .tool-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      width: min(88vw, 420px);
+      margin: 13px auto 0;
+    }
+
+    .tool-btn {
+      min-height: 51px;
+      border: 0;
+      border-radius: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      background: #eff1f8;
+      color: var(--ink);
+    }
+
+    .check-btn {
+      grid-column: 1 / -1;
+      min-height: 61px;
+      border: 0;
+      border-radius: 17px;
+      background: linear-gradient(135deg, #6c63ff, #805de6);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      box-shadow: 0 9px 22px rgba(108,99,255,.28);
+      cursor: pointer;
+    }
+
+    .check-btn:disabled, .tool-btn:disabled { opacity: .48; cursor: default; }
+
+    .next-btn {
+      display: none;
+      grid-column: 1 / -1;
+      min-height: 61px;
+      border: 0;
+      border-radius: 17px;
+      background: var(--good);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .manual-judge-row {
+      display: none;
+      grid-column: 1 / -1;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .manual-judge-row.show { display: grid; }
+    .manual-judge-row button {
+      min-height: 59px;
+      border: 0;
+      border-radius: 17px;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .manual-correct { background: var(--good); }
+    .manual-retry { background: var(--bad); }
+
+    .correction-row { display: none; text-align: center; margin-top: 10px; }
+    .correction-row button { border: 0; background: transparent; color: var(--muted); text-decoration: underline; font-size: 12px; cursor: pointer; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(20, 25, 42, .45);
+      padding: 16px;
+      backdrop-filter: blur(3px);
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(100%, 650px);
+      max-height: min(90vh, 850px);
+      overflow: auto;
+      background: #fff;
+      border-radius: 24px;
+      padding: 19px;
+      box-shadow: 0 20px 55px rgba(25,30,55,.3);
+    }
+
+    .modal h2 { margin: 0 0 8px; font-size: 23px; }
+    .modal p { color: var(--muted); line-height: 1.55; }
+
+    .score-circle {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      margin: 16px auto;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(var(--primary) var(--score-angle, 0deg), #e8eaf4 0);
+      position: relative;
+    }
+
+    .score-circle::after {
+      content: "";
+      position: absolute;
+      inset: 13px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .score-inner { position: relative; z-index: 1; text-align: center; }
+    .score-inner b { display: block; font-size: 39px; line-height: 1; }
+    .score-inner span { font-size: 13px; color: var(--muted); }
+
+    .missed-list {
+      margin: 10px 0 15px;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 7px;
+    }
+
+    .missed-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: #fff0f2;
+      font-size: 14px;
+    }
+
+    .missed-list strong { color: var(--bad); font-size: 20px; }
+
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+    .modal-actions button { min-height: 50px; border: 0; border-radius: 14px; font-weight: 900; cursor: pointer; }
+    .primary-action { background: var(--primary); color: #fff; }
+    .secondary-action { background: #eef0f7; color: var(--ink); }
+
+    .settings-section { margin: 18px 0; padding-top: 15px; border-top: 1px solid var(--line); }
+    .settings-section:first-of-type { border-top: 0; padding-top: 0; }
+    .settings-section h3 { margin: 0 0 9px; font-size: 17px; }
+
+    .field { margin-bottom: 12px; text-align: left; }
+    .field label { display: block; font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+    .field input, .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 11px;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    .field textarea { min-height: 260px; resize: vertical; line-height: 1.5; font-size: 14px; }
+    .help { color: var(--muted); font-size: 12px; line-height: 1.55; }
+
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; }
+    .switch { position: relative; width: 54px; height: 31px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; border-radius: 99px; background: #cfd4e2; transition: .2s; cursor: pointer; }
+    .slider::before { content: ""; position: absolute; width: 25px; height: 25px; left: 3px; top: 3px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); transition: .2s; }
+    .switch input:checked + .slider { background: var(--primary); }
+    .switch input:checked + .slider::before { transform: translateX(23px); }
+
+    .danger-btn { width: 100%; min-height: 47px; border: 1px solid #ffd0d5; border-radius: 13px; background: #fff5f6; color: #bf3244; font-weight: 900; cursor: pointer; margin-top: 8px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      z-index: 90;
+      transform: translate(-50%, 30px);
+      opacity: 0;
+      pointer-events: none;
+      padding: 11px 17px;
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(37,44,64,.92);
+      font-weight: 800;
+      font-size: 13px;
+      transition: .22s;
+      white-space: nowrap;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (min-width: 640px) {
+      .app { padding-top: 22px; }
+      .mode-grid { grid-template-columns: repeat(3, 1fr); }
+      .mode-btn { min-height: 145px; flex-direction: column; justify-content: center; text-align: center; }
+      .mode-btn .emoji { font-size: 42px; }
+      .modal-backdrop { align-items: center; }
+    }
+
+    @media (max-height: 720px) and (orientation: landscape) {
+      .app { width: min(100%, 940px); }
+      .question-card { display: grid; grid-template-columns: minmax(260px, .85fr) minmax(320px, 1.15fr); gap: 12px; align-items: center; }
+      .question-side { align-self: start; padding-top: 15px; }
+      .canvas-wrap { width: min(62vh, 390px); }
+      .tool-row, .result-banner { width: min(62vh, 390px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section id="homeScreen">
+      <header class="topbar">
+        <div class="brand">
+          <h1>🌸 さくらの漢字特訓</h1>
+          <p>5年生から6年生へ。毎週30問を自動作成</p>
+        </div>
+        <button class="icon-btn" id="settingsBtn" aria-label="保護者設定">⚙️</button>
+      </header>
+
+      <section class="card home-card">
+        <div class="week-row">
+          <select id="weekSelect" aria-label="学習する週"></select>
+          <div class="auto-badge">毎週月曜<br>自動更新</div>
+        </div>
+        <div class="auto-note" id="autoUpdateText">今週の30問を準備しています。</div>
+        <div class="progress-head">
+          <strong>今週の達成度</strong>
+          <span id="masteredText">0 / 30字</span>
+        </div>
+        <div class="progress-track"><div class="progress-bar" id="masteredBar"></div></div>
+        <div class="stat-grid">
+          <div class="stat"><b id="attemptedStat">0</b><span>挑戦した字</span></div>
+          <div class="stat"><b id="masteredStat">0</b><span>覚えた字</span></div>
+          <div class="stat"><b id="bestStat">--</b><span>テスト最高点</span></div>
+        </div>
+        <div class="week-mix" id="weekMixText"></div>
+      </section>
+
+      <section class="mode-grid" aria-label="学習モード">
+        <button class="mode-btn mode-practice" id="practiceBtn">
+          <span class="emoji">✏️</span>
+          <span><b>練習 10問</b><span>まだ覚えていない字を優先</span></span>
+        </button>
+        <button class="mode-btn mode-review" id="reviewBtn">
+          <span class="emoji">🔁</span>
+          <span><b>間違い復習</b><span>苦手な字だけ集中して練習</span></span>
+        </button>
+        <button class="mode-btn mode-test" id="testBtn">
+          <span class="emoji">🏆</span>
+          <span><b>30問テスト</b><span>今週の最終スコアを確認</span></span>
+        </button>
+      </section>
+
+      <section class="card plan-card">
+        <h2>📅 1週間のおすすめ</h2>
+        <div class="week-plan" id="weekPlan"></div>
+      </section>
+    </section>
+
+    <section class="study-screen" id="studyScreen">
+      <div class="study-head">
+        <button class="back-btn" id="backBtn" aria-label="学習を終了">←</button>
+        <div class="study-progress">
+          <div class="study-progress-line"><div id="sessionProgressBar"></div></div>
+          <div class="study-progress-text"><span id="sessionModeText">練習</span><span id="sessionCountText">1 / 10</span></div>
+        </div>
+      </div>
+
+      <section class="card question-card">
+        <div class="question-side">
+          <div class="question-label">カタカナを漢字に直そう</div>
+          <div class="question-text" id="questionText"></div>
+          <p class="instruction">枠の中に、漢字を1字だけ大きく書いてね</p>
+        </div>
+
+        <div>
+          <div class="canvas-wrap" id="canvasWrap">
+            <div class="diagonal"></div>
+            <div class="answer-overlay" id="answerOverlay"></div>
+            <canvas id="drawCanvas" aria-label="漢字を書く場所"></canvas>
+          </div>
+
+          <div class="result-banner" id="resultBanner" aria-live="polite"></div>
+
+          <div class="tool-row">
+            <button class="tool-btn" id="undoBtn">↩ 1画もどす</button>
+            <button class="tool-btn" id="clearBtn">🧹 全部消す</button>
+            <button class="check-btn" id="checkBtn">判定する</button>
+            <div class="manual-judge-row" id="manualJudgeRow" aria-label="答えを確認して選ぶ">
+              <button class="manual-correct" id="manualCorrectBtn">〇 正解</button>
+              <button class="manual-retry" id="manualRetryBtn">△ もう一度</button>
+            </div>
+            <button class="next-btn" id="nextBtn">次の問題へ →</button>
+          </div>
+          <div class="correction-row" id="correctionRow">
+            <button id="correctJudgementBtn">おうちの人：判定が違うときはこちら</button>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="resultModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="modal">
+      <h2 id="resultTitle">おつかれさま！</h2>
+      <p id="resultMessage"></p>
+      <div class="score-circle" id="scoreCircle">
+        <div class="score-inner"><b id="finalScore">0</b><span>点</span></div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><b id="finalCorrect">0</b><span>正解</span></div>
+        <div class="stat"><b id="finalWrong">0</b><span>間違い</span></div>
+        <div class="stat"><b id="finalMastered">0</b><span>覚えた字</span></div>
+      </div>
+      <div id="missedArea">
+        <h3>もう一度練習する字</h3>
+        <ul class="missed-list" id="missedList"></ul>
+      </div>
+      <div class="modal-actions">
+        <button class="secondary-action" id="resultHomeBtn">ホームへ</button>
+        <button class="primary-action" id="retryMissedBtn">間違いを復習</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsBackdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal">
+      <h2 id="settingsTitle">保護者設定</h2>
+      <p>問題は端末内に保存されます。外部へ送信しません。</p>
+
+      <div class="settings-section">
+        <div class="toggle-row">
+          <div><strong>正解・不正解の音</strong><div class="help">iPhone／iPadの消音設定中は聞こえにくい場合があります。</div></div>
+          <label class="switch"><input type="checkbox" id="soundToggle"><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>今週の問題を確認・編集</h3>
+        <div class="field">
+          <label for="weekTitleInput">週の名前</label>
+          <input id="weekTitleInput" maxlength="30">
+        </div>
+        <div class="field">
+          <label for="questionEditor">問題｜答え｜画数（1行に1問）</label>
+          <textarea id="questionEditor" spellcheck="false"></textarea>
+          <div class="help">例：□潔（セイケツ）｜清｜11<br>「｜」の代わりに半角の | やタブも使えます。画数は省略できます。最大40問。編集しても、次の月曜日には新しい週が自動作成されます。</div>
+        </div>
+        <div class="modal-actions">
+          <button class="secondary-action" id="closeSettingsBtn">閉じる</button>
+          <button class="primary-action" id="saveSettingsBtn">保存する</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>データ管理</h3>
+        <button class="danger-btn" id="resetProgressBtn">今週の成績だけリセット</button>
+        <button class="danger-btn" id="regenerateWeekBtn">今週の30問を作り直す</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'sakura-kanji-trainer-v5-auto';
+  const LEGACY_STORAGE_KEY = 'sakura-kanji-trainer-v4';
+  const MAX_QUESTIONS = 40;
+
+  const GRADE5_RAW = [["圧","圧力","アツリョク"],["囲","周囲","シュウイ"],["移","移動","イドウ"],["因","原因","ゲンイン"],["永","永遠","エイエン"],["営","営業","エイギョウ"],["衛","衛生","エイセイ"],["易","容易","ヨウイ"],["益","利益","リエキ"],["液","液体","エキタイ"],["演","演奏","エンソウ"],["応","応用","オウヨウ"],["往","往復","オウフク"],["桜","桜色","サクライロ"],["可","可能","カノウ"],["仮","仮定","カテイ"],["価","価格","カカク"],["河","河川","カセン"],["過","過去","カコ"],["快","快晴","カイセイ"],["解","解決","カイケツ"],["格","合格","ゴウカク"],["確","確認","カクニン"],["額","金額","キンガク"],["刊","週刊","シュウカン"],["幹","幹部","カンブ"],["慣","習慣","シュウカン"],["眼","眼科","ガンカ"],["紀","世紀","セイキ"],["基","基本","キホン"],["寄","寄付","キフ"],["規","規則","キソク"],["喜","喜ぶ","ヨロコブ"],["技","技術","ギジュツ"],["義","意義","イギ"],["逆","逆転","ギャクテン"],["久","永久","エイキュウ"],["旧","旧式","キュウシキ"],["救","救助","キュウジョ"],["居","居住","キョジュウ"],["許","許可","キョカ"],["境","環境","カンキョウ"],["均","平均","ヘイキン"],["禁","禁止","キンシ"],["句","俳句","ハイク"],["型","模型","モケイ"],["経","経験","ケイケン"],["潔","清潔","セイケツ"],["件","事件","ジケン"],["険","危険","キケン"],["検","検査","ケンサ"],["限","制限","セイゲン"],["現","現在","ゲンザイ"],["減","減少","ゲンショウ"],["故","事故","ジコ"],["個","個人","コジン"],["護","保護","ホゴ"],["効","効果","コウカ"],["厚","厚い","アツイ"],["耕","耕す","タガヤス"],["航","航海","コウカイ"],["鉱","鉱山","コウザン"],["構","構成","コウセイ"],["興","興味","キョウミ"],["講","講演","コウエン"],["告","報告","ホウコク"],["混","混合","コンゴウ"],["査","調査","チョウサ"],["再","再開","サイカイ"],["災","災害","サイガイ"],["妻","妻","ツマ"],["採","採用","サイヨウ"],["際","国際","コクサイ"],["在","存在","ソンザイ"],["財","財産","ザイサン"],["罪","犯罪","ハンザイ"],["殺","殺虫","サッチュウ"],["雑","雑誌","ザッシ"],["酸","酸素","サンソ"],["賛","賛成","サンセイ"],["士","兵士","ヘイシ"],["支","支持","シジ"],["史","歴史","レキシ"],["志","志望","シボウ"],["枝","枝","エダ"],["師","教師","キョウシ"],["資","資料","シリョウ"],["飼","飼う","カウ"],["示","示す","シメス"],["似","似顔絵","ニガオエ"],["識","知識","チシキ"],["質","質問","シツモン"],["舎","校舎","コウシャ"],["謝","感謝","カンシャ"],["授","授業","ジュギョウ"],["修","修理","シュウリ"],["述","記述","キジュツ"],["術","手術","シュジュツ"],["準","準備","ジュンビ"],["序","順序","ジュンジョ"],["招","招待","ショウタイ"],["証","証明","ショウメイ"],["象","印象","インショウ"],["賞","賞品","ショウヒン"],["条","条約","ジョウヤク"],["状","形状","ケイジョウ"],["常","日常","ニチジョウ"],["情","情報","ジョウホウ"],["織","織物","オリモノ"],["職","職業","ショクギョウ"],["制","制度","セイド"],["性","性質","セイシツ"],["政","政治","セイジ"],["勢","勢い","イキオイ"],["精","精神","セイシン"],["製","製品","セイヒン"],["税","税金","ゼイキン"],["責","責任","セキニン"],["績","成績","セイセキ"],["接","接続","セツゾク"],["設","設計","セッケイ"],["絶","絶対","ゼッタイ"],["祖","祖先","ソセン"],["素","素材","ソザイ"],["総","総合","ソウゴウ"],["造","製造","セイゾウ"],["像","映像","エイゾウ"],["増","増加","ゾウカ"],["則","原則","ゲンソク"],["測","測定","ソクテイ"],["属","所属","ショゾク"],["率","確率","カクリツ"],["損","損失","ソンシツ"],["貸","貸出","カシダシ"],["態","態度","タイド"],["団","団体","ダンタイ"],["断","判断","ハンダン"],["築","建築","ケンチク"],["貯","貯金","チョキン"],["張","主張","シュチョウ"],["停","停止","テイシ"],["提","提案","テイアン"],["程","程度","テイド"],["適","適切","テキセツ"],["統","統一","トウイツ"],["堂","食堂","ショクドウ"],["銅","銅線","ドウセン"],["導","指導","シドウ"],["得","得意","トクイ"],["毒","消毒","ショウドク"],["独","独立","ドクリツ"],["任","任務","ニンム"],["燃","燃料","ネンリョウ"],["能","能力","ノウリョク"],["破","破損","ハソン"],["犯","犯人","ハンニン"],["判","判定","ハンテイ"],["版","出版","シュッパン"],["比","比較","ヒカク"],["肥","肥料","ヒリョウ"],["非","非常","ヒジョウ"],["費","費用","ヒヨウ"],["備","設備","セツビ"],["評","評価","ヒョウカ"],["貧","貧しい","マズシイ"],["布","布地","ヌノジ"],["婦","夫婦","フウフ"],["武","武士","ブシ"],["復","復習","フクシュウ"],["複","複数","フクスウ"],["仏","仏像","ブツゾウ"],["粉","粉末","フンマツ"],["編","編集","ヘンシュウ"],["弁","弁当","ベントウ"],["保","保存","ホゾン"],["墓","墓地","ボチ"],["報","予報","ヨホウ"],["豊","豊か","ユタカ"],["防","防止","ボウシ"],["貿","貿易","ボウエキ"],["暴","暴風","ボウフウ"],["脈","山脈","サンミャク"],["務","勤務","キンム"],["夢","夢","ユメ"],["迷","迷う","マヨウ"],["綿","木綿","モメン"],["輸","輸送","ユソウ"],["余","余分","ヨブン"],["容","内容","ナイヨウ"],["略","省略","ショウリャク"],["留","留学","リュウガク"],["領","領土","リョウド"],["歴","経歴","ケイレキ"]];
+  const GRADE6_RAW = [["胃","胃腸","イチョウ"],["異","異常","イジョウ"],["遺","遺産","イサン"],["域","地域","チイキ"],["宇","宇宙","ウチュウ"],["映","映画","エイガ"],["延","延長","エンチョウ"],["沿","沿岸","エンガン"],["恩","恩人","オンジン"],["我","我々","ワレワレ"],["灰","灰色","ハイイロ"],["拡","拡大","カクダイ"],["革","革命","カクメイ"],["閣","内閣","ナイカク"],["割","割合","ワリアイ"],["株","株式","カブシキ"],["干","干す","ホス"],["巻","巻物","マキモノ"],["看","看護","カンゴ"],["簡","簡単","カンタン"],["危","危険","キケン"],["机","机","ツクエ"],["揮","指揮","シキ"],["貴","貴重","キチョウ"],["疑","疑問","ギモン"],["吸","呼吸","コキュウ"],["供","提供","テイキョウ"],["胸","胸","ムネ"],["郷","故郷","コキョウ"],["勤","勤務","キンム"],["筋","筋肉","キンニク"],["系","系統","ケイトウ"],["敬","尊敬","ソンケイ"],["警","警察","ケイサツ"],["劇","劇場","ゲキジョウ"],["激","激しい","ハゲシイ"],["穴","穴","アナ"],["券","入場券","ニュウジョウケン"],["絹","絹糸","キヌイト"],["権","権利","ケンリ"],["憲","憲法","ケンポウ"],["源","水源","スイゲン"],["厳","厳しい","キビシイ"],["己","自己","ジコ"],["呼","呼ぶ","ヨブ"],["誤","誤解","ゴカイ"],["后","皇后","コウゴウ"],["孝","孝行","コウコウ"],["皇","天皇","テンノウ"],["紅","紅葉","コウヨウ"],["降","降水","コウスイ"],["鋼","鉄鋼","テッコウ"],["刻","時刻","ジコク"],["穀","穀物","コクモツ"],["骨","骨","ホネ"],["困","困る","コマル"],["砂","砂浜","スナハマ"],["座","座席","ザセキ"],["済","経済","ケイザイ"],["裁","裁判","サイバン"],["策","対策","タイサク"],["冊","冊数","サッスウ"],["蚕","養蚕","ヨウサン"],["至","至る","イタル"],["私","私","ワタシ"],["姿","姿","スガタ"],["視","視力","シリョク"],["詞","名詞","メイシ"],["誌","雑誌","ザッシ"],["磁","磁石","ジシャク"],["射","発射","ハッシャ"],["捨","捨てる","ステル"],["尺","縮尺","シュクシャク"],["若","若い","ワカイ"],["樹","樹木","ジュモク"],["収","収入","シュウニュウ"],["宗","宗教","シュウキョウ"],["就","就職","シュウショク"],["衆","大衆","タイシュウ"],["従","従う","シタガウ"],["縦","縦線","タテセン"],["縮","縮小","シュクショウ"],["熟","熟語","ジュクゴ"],["純","純粋","ジュンスイ"],["処","処理","ショリ"],["署","署名","ショメイ"],["諸","諸国","ショコク"],["除","除く","ノゾク"],["承","承認","ショウニン"],["将","将来","ショウライ"],["傷","傷口","キズグチ"],["障","障害","ショウガイ"],["蒸","蒸気","ジョウキ"],["針","針金","ハリガネ"],["仁","仁愛","ジンアイ"],["垂","垂直","スイチョク"],["推","推測","スイソク"],["寸","寸法","スンポウ"],["盛","盛ん","サカン"],["聖","聖人","セイジン"],["誠","誠実","セイジツ"],["舌","舌","シタ"],["宣","宣言","センゲン"],["専","専門","センモン"],["泉","温泉","オンセン"],["洗","洗う","アラウ"],["染","染める","ソメル"],["銭","小銭","コゼニ"],["善","改善","カイゼン"],["奏","演奏","エンソウ"],["窓","窓口","マドグチ"],["創","創作","ソウサク"],["装","服装","フクソウ"],["層","地層","チソウ"],["操","操作","ソウサ"],["蔵","冷蔵","レイゾウ"],["臓","心臓","シンゾウ"],["存","保存","ホゾン"],["尊","尊敬","ソンケイ"],["退","退院","タイイン"],["宅","自宅","ジタク"],["担","担当","タントウ"],["探","探す","サガス"],["誕","誕生","タンジョウ"],["段","階段","カイダン"],["暖","暖かい","アタタカイ"],["値","価値","カチ"],["宙","宇宙","ウチュウ"],["忠","忠実","チュウジツ"],["著","著者","チョシャ"],["庁","県庁","ケンチョウ"],["頂","頂上","チョウジョウ"],["腸","胃腸","イチョウ"],["潮","潮風","シオカゼ"],["賃","運賃","ウンチン"],["痛","痛い","イタイ"],["敵","敵","テキ"],["展","展開","テンカイ"],["討","討論","トウロン"],["党","政党","セイトウ"],["糖","砂糖","サトウ"],["届","届ける","トドケル"],["難","困難","コンナン"],["乳","牛乳","ギュウニュウ"],["認","認める","ミトメル"],["納","納得","ナットク"],["脳","脳","ノウ"],["派","派遣","ハケン"],["拝","拝見","ハイケン"],["背","背中","セナカ"],["肺","肺","ハイ"],["俳","俳句","ハイク"],["班","班長","ハンチョウ"],["晩","今晩","コンバン"],["否","否定","ヒテイ"],["批","批判","ヒハン"],["秘","秘密","ヒミツ"],["俵","米俵","コメダワラ"],["腹","腹","ハラ"],["奮","興奮","コウフン"],["並","並ぶ","ナラブ"],["陛","陛下","ヘイカ"],["閉","閉じる","トジル"],["片","片方","カタホウ"],["補","補助","ホジョ"],["暮","暮らす","クラス"],["宝","宝物","タカラモノ"],["訪","訪問","ホウモン"],["亡","亡くなる","ナクナル"],["忘","忘れる","ワスレル"],["棒","棒","ボウ"],["枚","一枚","イチマイ"],["幕","開幕","カイマク"],["密","密集","ミッシュウ"],["盟","同盟","ドウメイ"],["模","模型","モケイ"],["訳","翻訳","ホンヤク"],["郵","郵便","ユウビン"],["優","優しい","ヤサシイ"],["預","預金","ヨキン"],["幼","幼い","オサナイ"],["欲","欲しい","ホシイ"],["翌","翌日","ヨクジツ"],["乱","混乱","コンラン"],["卵","卵","タマゴ"],["覧","一覧","イチラン"],["裏","裏側","ウラガワ"],["律","規律","キリツ"],["臨","臨時","リンジ"],["朗","朗読","ロウドク"],["論","議論","ギロン"]];
+
+  function makeCurriculum(rows, grade) {
+    return rows.map((row, index) => {
+      const [a, word, reading] = row;
+      return {
+        id: 'g' + grade + '-' + String(index + 1).padStart(3, '0'),
+        bankId: 'g' + grade + '-' + String(index + 1).padStart(3, '0'),
+        grade,
+        a,
+        word,
+        reading,
+        q: word.replace(a, '□') + '（' + reading + '）',
+        strokes: null
+      };
+    });
+  }
+
+  const GRADE5_BANK = makeCurriculum(GRADE5_RAW, 5);
+  const GRADE6_BANK = makeCurriculum(GRADE6_RAW, 6);
+  const KANJI_BANK = [...GRADE5_BANK, ...GRADE6_BANK];
+  const BANK_BY_ID = new Map(KANJI_BANK.map(item => [item.id, item]));
+
+  const PLAN = [
+    ['日', '30問テストで仕上げ'],
+    ['月', '新しい漢字を10問練習'],
+    ['火', '新しい10問＋前日の復習'],
+    ['水', '残り10問＋間違い復習'],
+    ['木', 'ランダムに10〜15問練習'],
+    ['金', '30問テストで実力確認'],
+    ['土', '間違えた字だけ復習']
+  ];
+
+  const els = {
+    homeScreen: document.getElementById('homeScreen'),
+    studyScreen: document.getElementById('studyScreen'),
+    weekSelect: document.getElementById('weekSelect'),
+    autoUpdateText: document.getElementById('autoUpdateText'),
+    weekMixText: document.getElementById('weekMixText'),
+    masteredText: document.getElementById('masteredText'),
+    masteredBar: document.getElementById('masteredBar'),
+    attemptedStat: document.getElementById('attemptedStat'),
+    masteredStat: document.getElementById('masteredStat'),
+    bestStat: document.getElementById('bestStat'),
+    weekPlan: document.getElementById('weekPlan'),
+    questionText: document.getElementById('questionText'),
+    canvasWrap: document.getElementById('canvasWrap'),
+    canvas: document.getElementById('drawCanvas'),
+    answerOverlay: document.getElementById('answerOverlay'),
+    resultBanner: document.getElementById('resultBanner'),
+    undoBtn: document.getElementById('undoBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    checkBtn: document.getElementById('checkBtn'),
+    nextBtn: document.getElementById('nextBtn'),
+    manualJudgeRow: document.getElementById('manualJudgeRow'),
+    manualCorrectBtn: document.getElementById('manualCorrectBtn'),
+    manualRetryBtn: document.getElementById('manualRetryBtn'),
+    correctionRow: document.getElementById('correctionRow'),
+    correctJudgementBtn: document.getElementById('correctJudgementBtn'),
+    sessionProgressBar: document.getElementById('sessionProgressBar'),
+    sessionModeText: document.getElementById('sessionModeText'),
+    sessionCountText: document.getElementById('sessionCountText'),
+    resultModalBackdrop: document.getElementById('resultModalBackdrop'),
+    resultTitle: document.getElementById('resultTitle'),
+    resultMessage: document.getElementById('resultMessage'),
+    scoreCircle: document.getElementById('scoreCircle'),
+    finalScore: document.getElementById('finalScore'),
+    finalCorrect: document.getElementById('finalCorrect'),
+    finalWrong: document.getElementById('finalWrong'),
+    finalMastered: document.getElementById('finalMastered'),
+    missedArea: document.getElementById('missedArea'),
+    missedList: document.getElementById('missedList'),
+    retryMissedBtn: document.getElementById('retryMissedBtn'),
+    settingsBackdrop: document.getElementById('settingsBackdrop'),
+    soundToggle: document.getElementById('soundToggle'),
+    weekTitleInput: document.getElementById('weekTitleInput'),
+    questionEditor: document.getElementById('questionEditor'),
+    toast: document.getElementById('toast')
+  };
+
+  const ctx = els.canvas.getContext('2d', { willReadFrequently: true });
+  const templateCache = new Map();
+
+  let storageAvailable = true;
+  let state = loadState();
+  let session = null;
+  let strokes = [];
+  let currentStroke = null;
+  let drawing = false;
+  let activePointerId = null;
+  let canvasSize = 320;
+  let dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+  let audioCtx = null;
+  let lastJudgement = null;
+  let pendingJudgement = null;
+  let loadedWeekKey = null;
+  let pendingWeeklySwitch = false;
+  let toastTimer = null;
+
+  function uid(prefix = 'id') {
+    return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function makeDefaultState() {
+    return {
+      version: 5,
+      activeWeekId: null,
+      settings: { sound: true, autoWeekly: true },
+      weeks: [],
+      progress: {},
+      mastery: {}
+    };
+  }
+
+  function freshProgress() {
+    return { questions: {}, bestTest: null, sessions: [] };
+  }
+
+  function normalizeQuestion(q, i) {
+    const bankItem = q.bankId ? BANK_BY_ID.get(q.bankId) : null;
+    return {
+      id: q.id || q.bankId || uid('q'),
+      bankId: q.bankId || null,
+      grade: Number(q.grade || bankItem?.grade) || null,
+      q: String(q.q || bankItem?.q || ('問題' + (i + 1))),
+      a: String(q.a || bankItem?.a || '').slice(0, 1),
+      strokes: Number(q.strokes) || null,
+      isReview: Boolean(q.isReview)
+    };
+  }
+
+  function migrateLegacy(legacy) {
+    const migrated = makeDefaultState();
+    migrated.settings.sound = legacy?.settings?.sound !== false;
+    const legacyWeeks = Array.isArray(legacy?.weeks) ? legacy.weeks : [];
+    legacyWeeks.forEach((w, wi) => {
+      const id = 'legacy-' + (w.id || uid('week'));
+      migrated.weeks.push({
+        id,
+        weekKey: null,
+        autoGenerated: false,
+        manualEdited: true,
+        title: '以前の問題：' + (w.title || ('第' + (wi + 1) + '週')),
+        questions: (w.questions || []).map(normalizeQuestion).filter(q => q.a)
+      });
+      const oldProgress = legacy?.progress?.[w.id];
+      migrated.progress[id] = oldProgress || freshProgress();
+    });
+    return migrated;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      let parsed;
+      if (raw) {
+        parsed = JSON.parse(raw);
+      } else {
+        const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+        parsed = legacyRaw ? migrateLegacy(JSON.parse(legacyRaw)) : makeDefaultState();
+      }
+
+      parsed.version = 5;
+      parsed.settings = { sound: parsed?.settings?.sound !== false, autoWeekly: true };
+      parsed.weeks = Array.isArray(parsed.weeks) ? parsed.weeks : [];
+      parsed.progress = parsed.progress || {};
+      parsed.mastery = parsed.mastery || {};
+      parsed.weeks.forEach(w => {
+        w.questions = (w.questions || []).map(normalizeQuestion).filter(q => q.a);
+        if (!parsed.progress[w.id]) parsed.progress[w.id] = freshProgress();
+      });
+      return parsed;
+    } catch (error) {
+      storageAvailable = false;
+      console.warn('保存データを読み込めませんでした。', error);
+      return makeDefaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      storageAvailable = true;
+    } catch (error) {
+      storageAvailable = false;
+      console.warn('成績を端末へ保存できませんでした。', error);
+    }
+  }
+
+
+  function localDateKey(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + d;
+  }
+
+  function dateFromKey(key) {
+    const [y, m, d] = key.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function mondayOf(date = new Date()) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const offset = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - offset);
+    return d;
+  }
+
+  function currentWeekKey() {
+    return localDateKey(mondayOf(new Date()));
+  }
+
+  function nextMonday() {
+    const d = mondayOf(new Date());
+    d.setDate(d.getDate() + 7);
+    return d;
+  }
+
+  function formatMonthDay(date) {
+    return (date.getMonth() + 1) + '月' + date.getDate() + '日';
+  }
+
+  function hashString(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function seededShuffle(items, seedText) {
+    let seed = hashString(seedText) || 1;
+    const random = () => {
+      seed += 0x6D2B79F5;
+      let t = seed;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const a = [...items];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function masteryStat(questionId) {
+    if (!state.mastery[questionId]) {
+      state.mastery[questionId] = {
+        attempts: 0, correct: 0, wrong: 0, streak: 0,
+        lastResult: null, lastSeenAt: null
+      };
+    }
+    return state.mastery[questionId];
+  }
+
+  function introducedBankIds(beforeWeekKey = null) {
+    const ids = new Set();
+    state.weeks.forEach(w => {
+      if (beforeWeekKey && w.weekKey && w.weekKey >= beforeWeekKey) return;
+      (w.questions || []).forEach(q => { if (q.bankId) ids.add(q.bankId); });
+    });
+    return ids;
+  }
+
+  function takeWithReadingVariety(items, count, seedText) {
+    const ordered = seededShuffle(items, seedText);
+    const selected = [];
+    const readings = new Set();
+    for (const item of ordered) {
+      if (selected.length >= count) break;
+      if (!readings.has(item.reading)) {
+        selected.push(item);
+        readings.add(item.reading);
+      }
+    }
+    if (selected.length < count) {
+      for (const item of ordered) {
+        if (selected.length >= count) break;
+        if (!selected.some(x => x.id === item.id)) selected.push(item);
+      }
+    }
+    return selected;
+  }
+
+  function selectReviewItems(weekKey, count) {
+    const introduced = introducedBankIds(weekKey);
+    const candidates = [...introduced].map(id => BANK_BY_ID.get(id)).filter(Boolean);
+    const ranked = candidates.map(item => {
+      const s = masteryStat(item.id);
+      const unseenInPractice = s.attempts === 0 ? 90 : 0;
+      const wrongWeight = s.wrong * 45;
+      const recentWrong = s.lastResult === false ? 70 : 0;
+      const weakStreak = Math.max(0, 2 - s.streak) * 24;
+      const lastSeen = s.lastSeenAt ? new Date(s.lastSeenAt).getTime() : 0;
+      return { item, score: unseenInPractice + wrongWeight + recentWrong + weakStreak, lastSeen };
+    }).sort((a, b) => b.score - a.score || a.lastSeen - b.lastSeen || a.item.id.localeCompare(b.item.id));
+    return takeWithReadingVariety(ranked.map(x => x.item), Math.min(count, ranked.length), weekKey + '-review');
+  }
+
+  function curriculumOrder(bank, seed) {
+    return seededShuffle(bank, seed);
+  }
+
+  const GRADE5_ORDER = curriculumOrder(GRADE5_BANK, 'sakura-grade5-curriculum-v1');
+  const GRADE6_ORDER = curriculumOrder(GRADE6_BANK, 'sakura-grade6-curriculum-v1');
+
+  function generateAutoWeek(weekKey) {
+    const priorAutoWeeks = state.weeks.filter(w => w.autoGenerated && w.weekKey && w.weekKey < weekKey);
+    const sequence = priorAutoWeeks.length + 1;
+    const used = introducedBankIds(weekKey);
+    const reviewItems = priorAutoWeeks.length ? selectReviewItems(weekKey, 6) : [];
+    const reviewIds = new Set(reviewItems.map(x => x.id));
+    const newTarget = 30 - reviewItems.length;
+
+    const unseen5 = GRADE5_ORDER.filter(item => !used.has(item.id) && !reviewIds.has(item.id));
+    const unseen6 = GRADE6_ORDER.filter(item => !used.has(item.id) && !reviewIds.has(item.id));
+    let newItems = takeWithReadingVariety(unseen5, newTarget, weekKey + '-new5');
+    if (newItems.length < newTarget) {
+      const needed = newTarget - newItems.length;
+      const more = takeWithReadingVariety(unseen6, needed, weekKey + '-new6');
+      newItems = [...newItems, ...more];
+    }
+
+    if (newItems.length < newTarget) {
+      const fallback = KANJI_BANK.filter(item => !reviewIds.has(item.id) && !newItems.some(x => x.id === item.id));
+      const weak = fallback.sort((a, b) => {
+        const sa = masteryStat(a.id), sb = masteryStat(b.id);
+        return sa.streak - sb.streak || sb.wrong - sa.wrong || (sa.lastSeenAt || '').localeCompare(sb.lastSeenAt || '');
+      });
+      newItems = [...newItems, ...takeWithReadingVariety(weak, newTarget - newItems.length, weekKey + '-cycle')];
+    }
+
+    const questions = [
+      ...newItems.map(item => ({ ...item, id: item.id, bankId: item.id, isReview: false })),
+      ...reviewItems.map(item => ({ ...item, id: item.id, bankId: item.id, isReview: true }))
+    ];
+    const mixed = seededShuffle(questions, weekKey + '-mixed');
+    const monday = dateFromKey(weekKey);
+    const sunday = new Date(monday);
+    sunday.setDate(sunday.getDate() + 6);
+    const grade5Count = mixed.filter(q => q.grade === 5).length;
+    const grade6Count = mixed.filter(q => q.grade === 6).length;
+
+    return {
+      id: 'week-' + weekKey,
+      weekKey,
+      autoGenerated: true,
+      manualEdited: false,
+      title: formatMonthDay(monday) + '〜' + formatMonthDay(sunday) + '　第' + sequence + '週',
+      newCount: newItems.length,
+      reviewCount: reviewItems.length,
+      grade5Count,
+      grade6Count,
+      questions: mixed
+    };
+  }
+
+  function ensureCurrentAutoWeek() {
+    const key = currentWeekKey();
+    let week = state.weeks.find(w => w.autoGenerated && w.weekKey === key);
+    if (!week) {
+      week = generateAutoWeek(key);
+      state.weeks.push(week);
+      state.progress[week.id] = freshProgress();
+    }
+    state.activeWeekId = week.id;
+    saveState();
+    loadedWeekKey = key;
+    return week;
+  }
+
+  function refreshForDateChange() {
+    const key = currentWeekKey();
+    if (loadedWeekKey === key) return;
+    if (session) {
+      if (!pendingWeeklySwitch) showToast('新しい週になりました。今の学習後に30問が切り替わります');
+      pendingWeeklySwitch = true;
+      return;
+    }
+    ensureCurrentAutoWeek();
+    pendingWeeklySwitch = false;
+    renderHome();
+  }
+
+  function activeWeek() {
+    return state.weeks.find(w => w.id === state.activeWeekId) || state.weeks[0] || ensureCurrentAutoWeek();
+  }
+
+  function activeProgress() {
+    if (!state.progress[state.activeWeekId]) state.progress[state.activeWeekId] = freshProgress();
+    return state.progress[state.activeWeekId];
+  }
+
+  function questionStat(questionId) {
+    const p = activeProgress();
+    if (!p.questions[questionId]) {
+      p.questions[questionId] = { attempts: 0, correct: 0, wrong: 0, streak: 0, lastResult: null };
+    }
+    return p.questions[questionId];
+  }
+
+  function shuffled(items) {
+    const a = [...items];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function renderWeekPlan() {
+    const today = new Date().getDay();
+    els.weekPlan.innerHTML = '';
+    PLAN.forEach((item, dayIndex) => {
+      const row = document.createElement('div');
+      row.className = 'plan-row' + (dayIndex === today ? ' today' : '');
+      const day = document.createElement('div');
+      day.className = 'day-chip';
+      day.textContent = item[0];
+      const task = document.createElement('div');
+      task.textContent = item[1] + (dayIndex === today ? ' ← 今日' : '');
+      row.append(day, task);
+      els.weekPlan.appendChild(row);
+    });
+  }
+
+  function renderHome() {
+    const currentKey = currentWeekKey();
+    const orderedWeeks = [...state.weeks].sort((a, b) => {
+      if (a.weekKey && b.weekKey) return b.weekKey.localeCompare(a.weekKey);
+      if (a.weekKey) return -1;
+      if (b.weekKey) return 1;
+      return b.id.localeCompare(a.id);
+    });
+
+    els.weekSelect.innerHTML = '';
+    orderedWeeks.forEach(w => {
+      const option = document.createElement('option');
+      option.value = w.id;
+      option.textContent = w.title + (w.weekKey === currentKey ? '（今週）' : '');
+      option.selected = w.id === state.activeWeekId;
+      els.weekSelect.appendChild(option);
+    });
+
+    const week = activeWeek();
+    const p = activeProgress();
+    const stats = week.questions.map(q => p.questions[q.id]).filter(Boolean);
+    const attempted = stats.filter(s => s.attempts > 0).length;
+    const mastered = stats.filter(s => s.streak >= 2).length;
+    const total = week.questions.length;
+    const pct = total ? Math.round(mastered / total * 100) : 0;
+
+    els.masteredText.textContent = mastered + ' / ' + total + '字';
+    els.masteredBar.style.width = pct + '%';
+    els.attemptedStat.textContent = attempted;
+    els.masteredStat.textContent = mastered;
+    els.bestStat.textContent = p.bestTest == null ? '--' : p.bestTest + '点';
+
+    if (week.autoGenerated) {
+      const next = nextMonday();
+      if (week.weekKey === currentKey) {
+        els.autoUpdateText.textContent = '次回は' + formatMonthDay(next) + '（月）に自動更新。アプリを開いたとき、新しい30問へ切り替わります。';
+      } else {
+        els.autoUpdateText.textContent = '過去の週を表示中です。上のメニューから「今週」を選べます。';
+      }
+      const edited = week.manualEdited ? '・保護者編集済み' : '';
+      els.weekMixText.textContent = '新しい漢字 ' + (week.newCount ?? total) + '問 ＋ 復習 ' + (week.reviewCount ?? 0) + '問｜5年生 ' + (week.grade5Count ?? week.questions.filter(q => q.grade === 5).length) + '字・6年生 ' + (week.grade6Count ?? week.questions.filter(q => q.grade === 6).length) + '字' + edited;
+    } else {
+      els.autoUpdateText.textContent = '以前に登録した問題を表示しています。今週の問題は週選択から開けます。';
+      els.weekMixText.textContent = '手動で登録した問題セット';
+    }
+
+    renderWeekPlan();
+  }
+
+  function startSession(mode, customIds = null) {
+    const week = activeWeek();
+    if (!week.questions.length) {
+      showToast('問題がありません。保護者設定から追加してください。');
+      return;
+    }
+
+    let queue;
+    if (customIds && customIds.length) {
+      queue = customIds.map(id => week.questions.find(q => q.id === id)).filter(Boolean);
+    } else if (mode === 'test') {
+      queue = shuffled(week.questions);
+    } else if (mode === 'review') {
+      const wrong = week.questions.filter(q => {
+        const s = questionStat(q.id);
+        return s.wrong > 0 && s.streak < 2;
+      });
+      if (!wrong.length) {
+        showToast('今週、復習が必要な間違いはありません');
+        return;
+      }
+      queue = shuffled(wrong).slice(0, 15);
+    } else {
+      const ranked = week.questions.map(q => {
+        const s = questionStat(q.id);
+        let priority = 0;
+        if (s.attempts === 0) priority += 100;
+        priority += Math.max(0, 2 - s.streak) * 25;
+        priority += s.wrong * 8;
+        if (s.lastResult === false) priority += 20;
+        priority += Math.random() * 8;
+        return { q, priority };
+      }).sort((a, b) => b.priority - a.priority);
+      queue = ranked.slice(0, Math.min(10, ranked.length)).map(x => x.q);
+    }
+
+    session = {
+      mode,
+      queue,
+      index: 0,
+      results: [],
+      answered: false,
+      startedAt: Date.now()
+    };
+
+    els.homeScreen.style.display = 'none';
+    els.studyScreen.style.display = 'block';
+    loadCurrentQuestion();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function modeLabel(mode) {
+    if (mode === 'test') return '30問テスト';
+    if (mode === 'review') return '間違い復習';
+    return '練習10問';
+  }
+
+  function loadCurrentQuestion() {
+    if (!session || !session.queue.length) return;
+    const q = session.queue[session.index];
+    session.answered = false;
+    lastJudgement = null;
+    pendingJudgement = null;
+    els.questionText.textContent = q.q;
+    els.answerOverlay.textContent = q.a;
+    els.answerOverlay.style.display = 'none';
+    els.resultBanner.className = 'result-banner';
+    els.resultBanner.textContent = '';
+    els.correctionRow.style.display = 'none';
+    els.checkBtn.style.display = 'block';
+    els.checkBtn.disabled = false;
+    els.nextBtn.style.display = 'none';
+    els.manualJudgeRow.classList.remove('show');
+    els.undoBtn.disabled = false;
+    els.clearBtn.disabled = false;
+    els.sessionModeText.textContent = modeLabel(session.mode);
+    els.sessionCountText.textContent = (session.index + 1) + ' / ' + session.queue.length;
+    els.sessionProgressBar.style.width = (session.index / session.queue.length * 100) + '%';
+    clearDrawing();
+    resizeCanvas();
+  }
+
+  function resizeCanvas() {
+    const rect = els.canvasWrap.getBoundingClientRect();
+    const newSize = Math.max(240, Math.round(rect.width));
+    if (Math.abs(newSize - canvasSize) < 2 && els.canvas.width) {
+      redrawStrokes();
+      return;
+    }
+    canvasSize = newSize;
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    els.canvas.width = Math.round(canvasSize * dpr);
+    els.canvas.height = Math.round(canvasSize * dpr);
+    els.canvas.style.width = canvasSize + 'px';
+    els.canvas.style.height = canvasSize + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    redrawStrokes();
+  }
+
+  function pointerPos(e) {
+    const rect = els.canvas.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(rect.width, e.clientX - rect.left)),
+      y: Math.max(0, Math.min(rect.height, e.clientY - rect.top)),
+      pressure: e.pressure && e.pressure > 0 ? e.pressure : .5
+    };
+  }
+
+  function startDraw(e) {
+    if (!session || session.answered) return;
+    if (drawing || (e.isPrimary === false)) return;
+    if (!['pen', 'touch', 'mouse'].includes(e.pointerType || 'mouse')) return;
+    e.preventDefault();
+    drawing = true;
+    activePointerId = e.pointerId;
+    currentStroke = [pointerPos(e)];
+    strokes.push(currentStroke);
+    try { els.canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    drawLatestSegment();
+  }
+
+  function moveDraw(e) {
+    if (!drawing || e.pointerId !== activePointerId || !currentStroke || session.answered) return;
+    e.preventDefault();
+    const p = pointerPos(e);
+    const prev = currentStroke[currentStroke.length - 1];
+    if (Math.hypot(p.x - prev.x, p.y - prev.y) < 1.2) return;
+    currentStroke.push(p);
+    drawLatestSegment();
+  }
+
+  function endDraw(e) {
+    if (!drawing || e.pointerId !== activePointerId) return;
+    e.preventDefault();
+    drawing = false;
+    activePointerId = null;
+    currentStroke = null;
+    try { els.canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  }
+
+  function drawLatestSegment() {
+    if (!currentStroke || !currentStroke.length) return;
+    const n = currentStroke.length;
+    const p = currentStroke[n - 1];
+    ctx.strokeStyle = '#111722';
+    ctx.fillStyle = '#111722';
+    ctx.lineWidth = Math.max(8, canvasSize * .028) * (.88 + p.pressure * .22);
+    if (n === 1) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    const prev = currentStroke[n - 2];
+    ctx.beginPath();
+    ctx.moveTo(prev.x, prev.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
+
+  function redrawStrokes() {
+    ctx.clearRect(0, 0, canvasSize, canvasSize);
+    strokes.forEach(stroke => {
+      if (!stroke.length) return;
+      ctx.strokeStyle = '#111722';
+      ctx.fillStyle = '#111722';
+      ctx.lineWidth = Math.max(8, canvasSize * .028);
+      if (stroke.length === 1) {
+        ctx.beginPath();
+        ctx.arc(stroke[0].x, stroke[0].y, ctx.lineWidth / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(stroke[0].x, stroke[0].y);
+        for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x, stroke[i].y);
+        ctx.stroke();
+      }
+    });
+  }
+
+  function clearDrawing() {
+    strokes = [];
+    currentStroke = null;
+    drawing = false;
+    activePointerId = null;
+    ctx.clearRect(0, 0, canvasSize, canvasSize);
+  }
+
+  function undoStroke() {
+    if (session?.answered || !strokes.length) return;
+    strokes.pop();
+    redrawStrokes();
+  }
+
+  function makeNormalizedMask(sourceCanvas, size = 72) {
+    const sctx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+    const w = sourceCanvas.width;
+    const h = sourceCanvas.height;
+    const data = sctx.getImageData(0, 0, w, h).data;
+    let minX = w, minY = h, maxX = -1, maxY = -1, ink = 0;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const alpha = data[i + 3];
+        const darkness = 255 - ((data[i] + data[i + 1] + data[i + 2]) / 3);
+        if (alpha > 20 && darkness > 30) {
+          ink++;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    if (ink < Math.max(40, w * h * .0006) || maxX < minX || maxY < minY) return null;
+
+    const boxW = maxX - minX + 1;
+    const boxH = maxY - minY + 1;
+    const out = document.createElement('canvas');
+    out.width = size;
+    out.height = size;
+    const octx = out.getContext('2d', { willReadFrequently: true });
+    const margin = 5;
+    const scale = Math.min((size - margin * 2) / boxW, (size - margin * 2) / boxH);
+    const dw = boxW * scale;
+    const dh = boxH * scale;
+    const dx = (size - dw) / 2;
+    const dy = (size - dh) / 2;
+    octx.clearRect(0, 0, size, size);
+    octx.imageSmoothingEnabled = true;
+    octx.drawImage(sourceCanvas, minX, minY, boxW, boxH, dx, dy, dw, dh);
+    const outData = octx.getImageData(0, 0, size, size).data;
+    const mask = new Uint8Array(size * size);
+    let count = 0;
+    for (let i = 0; i < mask.length; i++) {
+      const alpha = outData[i * 4 + 3];
+      const darkness = 255 - ((outData[i * 4] + outData[i * 4 + 1] + outData[i * 4 + 2]) / 3);
+      if (alpha > 18 && darkness > 22) {
+        mask[i] = 1;
+        count++;
+      }
+    }
+    return { mask, size, count, aspect: boxW / boxH };
+  }
+
+  function templateMasks(char) {
+    if (templateCache.has(char)) return templateCache.get(char);
+    const fonts = [
+      '"Hiragino Kaku Gothic ProN"',
+      '"Yu Gothic"',
+      '"Hiragino Mincho ProN"',
+      '"Yu Mincho"',
+      'sans-serif',
+      'serif'
+    ];
+    const masks = [];
+    fonts.forEach(font => {
+      const c = document.createElement('canvas');
+      c.width = 420;
+      c.height = 420;
+      const t = c.getContext('2d');
+      t.clearRect(0, 0, 420, 420);
+      t.fillStyle = '#000';
+      t.textAlign = 'center';
+      t.textBaseline = 'middle';
+      t.font = '700 330px ' + font;
+      t.fillText(char, 210, 224);
+      const normalized = makeNormalizedMask(c, 72);
+      if (normalized) masks.push(normalized);
+    });
+    templateCache.set(char, masks);
+    return masks;
+  }
+
+  function dilate(mask, size, radius) {
+    const out = new Uint8Array(mask.length);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (!mask[y * size + x]) continue;
+        for (let oy = -radius; oy <= radius; oy++) {
+          const yy = y + oy;
+          if (yy < 0 || yy >= size) continue;
+          for (let ox = -radius; ox <= radius; ox++) {
+            if (ox * ox + oy * oy > radius * radius + 1) continue;
+            const xx = x + ox;
+            if (xx < 0 || xx >= size) continue;
+            out[yy * size + xx] = 1;
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  function maskSimilarity(a, b) {
+    const size = a.size;
+    const radius = 3;
+    const da = dilate(a.mask, size, radius);
+    const db = dilate(b.mask, size, radius);
+    let hitA = 0, hitB = 0;
+    for (let i = 0; i < a.mask.length; i++) {
+      if (a.mask[i] && db[i]) hitA++;
+      if (b.mask[i] && da[i]) hitB++;
+    }
+    const coverA = hitA / Math.max(1, a.count);
+    const coverB = hitB / Math.max(1, b.count);
+    const density = Math.min(a.count, b.count) / Math.max(a.count, b.count);
+    const aspect = Math.min(a.aspect, b.aspect) / Math.max(a.aspect, b.aspect);
+    return coverA * .43 + coverB * .43 + density * .08 + aspect * .06;
+  }
+
+  function recognizeCurrent() {
+    const user = makeNormalizedMask(els.canvas, 72);
+    if (!user) return { correct: false, reason: 'empty', confidence: 0, best: null };
+
+    const q = session.queue[session.index];
+    const candidates = [...new Set(activeWeek().questions.map(x => x.a).filter(Boolean))];
+    const scores = candidates.map(char => {
+      let best = 0;
+      templateMasks(char).forEach(t => { best = Math.max(best, maskSimilarity(user, t)); });
+      return { char, score: best };
+    }).sort((a, b) => b.score - a.score);
+
+    const target = scores.find(x => x.char === q.a) || { char: q.a, score: 0 };
+    const best = scores[0] || target;
+    const second = scores[1] || { score: 0 };
+    const expectedStrokes = Number(q.strokes) || null;
+    let strokePlausible = true;
+    if (expectedStrokes) {
+      const min = Math.max(1, Math.floor(expectedStrokes * .32));
+      const max = Math.ceil(expectedStrokes * 1.85);
+      strokePlausible = strokes.length >= min && strokes.length <= max;
+    }
+
+    const enoughShape = target.score >= .29;
+    const targetWon = best.char === q.a;
+    const closeEnough = target.score >= .40 || (target.score - second.score) >= .012;
+    const correct = targetWon && enoughShape && closeEnough && strokePlausible;
+    return {
+      correct,
+      reason: correct ? 'match' : 'mismatch',
+      confidence: Math.round(Math.min(99, Math.max(1, target.score * 100))),
+      best: best.char,
+      targetScore: target.score,
+      strokes: strokes.length
+    };
+  }
+
+  function checkAnswer() {
+    if (!session || session.answered) return;
+    if (!strokes.length) {
+      showToast('まず漢字を書いてね');
+      playWrongSound(true);
+      return;
+    }
+    els.checkBtn.disabled = true;
+    const judgement = recognizeCurrent();
+    pendingJudgement = judgement;
+    const q = session.queue[session.index];
+    els.answerOverlay.style.display = 'grid';
+    els.resultBanner.className = 'result-banner ' + (judgement.correct ? 'good' : 'bad');
+    els.resultBanner.innerHTML = '<span>模範字は「' + q.a + '」です。見比べて選んでね</span><span class="confidence">自動判定の参考値 ' + judgement.confidence + '%</span>';
+    els.checkBtn.style.display = 'none';
+    els.manualJudgeRow.classList.add('show');
+    els.undoBtn.disabled = true;
+    els.clearBtn.disabled = true;
+  }
+
+  function confirmManualJudgement(isCorrect) {
+    if (!session || session.answered || !pendingJudgement) return;
+    els.manualJudgeRow.classList.remove('show');
+    applyJudgement(isCorrect, pendingJudgement, false);
+  }
+
+  function applyJudgement(isCorrect, detail, isCorrection) {
+    const q = session.queue[session.index];
+    session.answered = true;
+    lastJudgement = { isCorrect, detail };
+
+    if (!isCorrection) {
+      const stat = questionStat(q.id);
+      const global = q.bankId ? masteryStat(q.bankId) : null;
+      [stat, global].filter(Boolean).forEach(record => {
+        record.attempts++;
+        if (isCorrect) {
+          record.correct++;
+          record.streak++;
+          record.lastResult = true;
+        } else {
+          record.wrong++;
+          record.streak = 0;
+          record.lastResult = false;
+        }
+        record.lastSeenAt = new Date().toISOString();
+      });
+      session.results.push({ questionId: q.id, bankId: q.bankId || null, q: q.q, a: q.a, correct: isCorrect });
+    } else {
+      const stat = questionStat(q.id);
+      const global = q.bankId ? masteryStat(q.bankId) : null;
+      const result = session.results[session.results.length - 1];
+      if (result && result.questionId === q.id && result.correct !== isCorrect) {
+        [stat, global].filter(Boolean).forEach(record => {
+          if (isCorrect) {
+            record.wrong = Math.max(0, record.wrong - 1);
+            record.correct++;
+            record.streak = Math.max(1, record.streak + 1);
+            record.lastResult = true;
+          } else {
+            record.correct = Math.max(0, record.correct - 1);
+            record.wrong++;
+            record.streak = 0;
+            record.lastResult = false;
+          }
+          record.lastSeenAt = new Date().toISOString();
+        });
+        result.correct = isCorrect;
+      }
+    }
+
+    saveState();
+    els.undoBtn.disabled = true;
+    els.clearBtn.disabled = true;
+    els.checkBtn.style.display = 'none';
+    els.manualJudgeRow.classList.remove('show');
+    els.nextBtn.style.display = 'block';
+    els.correctionRow.style.display = 'block';
+
+    if (isCorrect) {
+      els.resultBanner.className = 'result-banner good';
+      els.resultBanner.innerHTML = '<span>🎉 正解！ よくできました</span><span class="confidence">形の一致 ' + (detail?.confidence ?? '--') + '%</span>';
+      els.answerOverlay.style.display = 'none';
+      playCorrectSound();
+      vibrate([40, 35, 60]);
+    } else {
+      els.resultBanner.className = 'result-banner bad';
+      const extra = detail?.reason === 'empty' ? 'もう一度書こう' : '正解は「' + q.a + '」';
+      els.resultBanner.innerHTML = '<span>💡 もう一歩！ ' + extra + '</span><span class="confidence">形の一致 ' + (detail?.confidence ?? '--') + '%</span>';
+      els.answerOverlay.style.display = 'grid';
+      playWrongSound(false);
+      vibrate([120]);
+    }
+  }
+
+  function toggleLastJudgement() {
+    if (!session?.answered || !lastJudgement) return;
+    const newValue = !lastJudgement.isCorrect;
+    applyJudgement(newValue, lastJudgement.detail, true);
+    lastJudgement.isCorrect = newValue;
+    showToast('判定を修正しました');
+  }
+
+  function nextQuestion() {
+    if (!session?.answered) return;
+    if (session.index < session.queue.length - 1) {
+      session.index++;
+      loadCurrentQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      finishSession();
+    }
+  }
+
+  function finishSession() {
+    const correct = session.results.filter(r => r.correct).length;
+    const wrongResults = session.results.filter(r => !r.correct);
+    const total = session.results.length || session.queue.length;
+    const score = total ? Math.round(correct / total * 100) : 0;
+    const p = activeProgress();
+    const mastered = activeWeek().questions.filter(q => questionStat(q.id).streak >= 2).length;
+
+    p.sessions.unshift({
+      date: new Date().toISOString(),
+      mode: session.mode,
+      score,
+      correct,
+      total
+    });
+    p.sessions = p.sessions.slice(0, 30);
+    if (session.mode === 'test') p.bestTest = Math.max(p.bestTest ?? 0, score);
+    saveState();
+
+    els.resultTitle.textContent = score >= 90 ? 'すばらしい！' : score >= 70 ? 'よくがんばりました！' : 'ここから伸びる！';
+    els.resultMessage.textContent = modeLabel(session.mode) + 'が終わりました。2回続けて正解すると「覚えた字」になります。';
+    els.finalScore.textContent = score;
+    els.finalCorrect.textContent = correct;
+    els.finalWrong.textContent = total - correct;
+    els.finalMastered.textContent = mastered;
+    els.scoreCircle.style.setProperty('--score-angle', (score * 3.6) + 'deg');
+    els.missedList.innerHTML = '';
+
+    if (wrongResults.length) {
+      els.missedArea.style.display = 'block';
+      wrongResults.forEach(r => {
+        const li = document.createElement('li');
+        const text = document.createElement('span');
+        text.textContent = r.q;
+        const answer = document.createElement('strong');
+        answer.textContent = r.a;
+        li.append(text, answer);
+        els.missedList.appendChild(li);
+      });
+      els.retryMissedBtn.style.display = 'block';
+    } else {
+      els.missedArea.style.display = 'none';
+      els.retryMissedBtn.style.display = 'none';
+      playPerfectSound();
+    }
+
+    els.sessionProgressBar.style.width = '100%';
+    els.resultModalBackdrop.classList.add('open');
+  }
+
+  function exitToHome() {
+    session = null;
+    if (pendingWeeklySwitch || loadedWeekKey !== currentWeekKey()) ensureCurrentAutoWeek();
+    pendingWeeklySwitch = false;
+    els.resultModalBackdrop.classList.remove('open');
+    els.studyScreen.style.display = 'none';
+    els.homeScreen.style.display = 'block';
+    renderHome();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openSettings() {
+    const week = activeWeek();
+    els.soundToggle.checked = state.settings.sound !== false;
+    els.weekTitleInput.value = week.title;
+    els.questionEditor.value = week.questions.map(q => [q.q, q.a, q.strokes || ''].join('｜').replace(/｜$/, '')).join('\n');
+    els.settingsBackdrop.classList.add('open');
+  }
+
+  function parseQuestions(text) {
+    const lines = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const parsed = [];
+    for (const line of lines) {
+      const parts = line.split(/[｜|\t]/).map(x => x.trim());
+      if (parts.length < 2 || !parts[0] || !parts[1]) continue;
+      const answer = Array.from(parts[1])[0];
+      if (!answer) continue;
+      parsed.push({ id: uid('q'), q: parts[0], a: answer, strokes: Number(parts[2]) || null });
+      if (parsed.length >= MAX_QUESTIONS) break;
+    }
+    return parsed;
+  }
+
+  function saveSettings() {
+    const week = activeWeek();
+    const parsed = parseQuestions(els.questionEditor.value);
+    if (!parsed.length) {
+      showToast('「問題｜答え」の形式で1問以上入力してください');
+      return;
+    }
+    const changedQuestions = JSON.stringify(week.questions.map(q => [q.q, q.a, q.strokes])) !== JSON.stringify(parsed.map(q => [q.q, q.a, q.strokes]));
+    week.title = els.weekTitleInput.value.trim() || '漢字練習';
+    state.settings.sound = els.soundToggle.checked;
+    if (changedQuestions) {
+      week.questions = parsed;
+      week.manualEdited = true;
+      week.newCount = parsed.length;
+      week.reviewCount = 0;
+      week.grade5Count = parsed.filter(q => q.grade === 5).length;
+      week.grade6Count = parsed.filter(q => q.grade === 6).length;
+      state.progress[week.id] = freshProgress();
+    }
+    templateCache.clear();
+    saveState();
+    els.settingsBackdrop.classList.remove('open');
+    renderHome();
+    showToast(changedQuestions ? '問題を保存し、成績をリセットしました' : '設定を保存しました');
+  }
+
+  function regenerateCurrentWeek() {
+    const week = activeWeek();
+    const key = currentWeekKey();
+    if (!week.autoGenerated || week.weekKey !== key) {
+      showToast('作り直せるのは今週の自動問題だけです');
+      return;
+    }
+    if (!confirm('今週の問題と成績を消し、30問を作り直しますか？')) return;
+    state.weeks = state.weeks.filter(w => w.id !== week.id);
+    delete state.progress[week.id];
+    const regenerated = generateAutoWeek(key);
+    state.weeks.push(regenerated);
+    state.progress[regenerated.id] = freshProgress();
+    state.activeWeekId = regenerated.id;
+    templateCache.clear();
+    saveState();
+    els.settingsBackdrop.classList.remove('open');
+    renderHome();
+    showToast('今週の30問を作り直しました');
+  }
+
+  function resetProgress() {
+    if (!confirm('今週の成績をすべてリセットしますか？問題は残ります。')) return;
+    state.progress[state.activeWeekId] = freshProgress();
+    saveState();
+    renderHome();
+    showToast('今週の成績をリセットしました');
+  }
+
+  function showToast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2200);
+  }
+
+  function ensureAudio() {
+    if (!state.settings.sound) return null;
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return null;
+      audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function tone(freq, start, duration, type = 'sine', gain = .12) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ac.currentTime + start);
+    g.gain.setValueAtTime(0.0001, ac.currentTime + start);
+    g.gain.exponentialRampToValueAtTime(gain, ac.currentTime + start + .015);
+    g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + start + duration);
+    osc.connect(g).connect(ac.destination);
+    osc.start(ac.currentTime + start);
+    osc.stop(ac.currentTime + start + duration + .03);
+  }
+
+  function playCorrectSound() {
+    if (!state.settings.sound) return;
+    tone(523.25, 0, .16, 'sine', .10);
+    tone(659.25, .10, .17, 'sine', .10);
+    tone(783.99, .20, .25, 'sine', .12);
+  }
+
+  function playWrongSound(quiet) {
+    if (!state.settings.sound) return;
+    tone(220, 0, quiet ? .12 : .2, 'triangle', quiet ? .05 : .09);
+    if (!quiet) tone(174.61, .12, .28, 'triangle', .08);
+  }
+
+  function playPerfectSound() {
+    if (!state.settings.sound) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * .10, .28, 'sine', .09));
+  }
+
+  function vibrate(pattern) {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+  }
+
+  document.getElementById('practiceBtn').addEventListener('click', () => startSession('practice'));
+  document.getElementById('reviewBtn').addEventListener('click', () => startSession('review'));
+  document.getElementById('testBtn').addEventListener('click', () => startSession('test'));
+  document.getElementById('settingsBtn').addEventListener('click', openSettings);
+  document.getElementById('backBtn').addEventListener('click', () => {
+    if (session?.results.length && !confirm('今の学習を途中で終わりますか？ここまでの成績は保存されています。')) return;
+    exitToHome();
+  });
+
+  els.weekSelect.addEventListener('change', e => {
+    state.activeWeekId = e.target.value;
+    saveState();
+    renderHome();
+  });
+
+  els.canvas.addEventListener('pointerdown', startDraw, { passive: false });
+  els.canvas.addEventListener('pointermove', moveDraw, { passive: false });
+  els.canvas.addEventListener('pointerup', endDraw, { passive: false });
+  els.canvas.addEventListener('pointercancel', endDraw, { passive: false });
+  els.undoBtn.addEventListener('click', undoStroke);
+  els.clearBtn.addEventListener('click', clearDrawing);
+  els.checkBtn.addEventListener('click', checkAnswer);
+  els.manualCorrectBtn.addEventListener('click', () => confirmManualJudgement(true));
+  els.manualRetryBtn.addEventListener('click', () => confirmManualJudgement(false));
+  els.nextBtn.addEventListener('click', nextQuestion);
+  els.correctJudgementBtn.addEventListener('click', toggleLastJudgement);
+
+  document.getElementById('resultHomeBtn').addEventListener('click', exitToHome);
+  els.retryMissedBtn.addEventListener('click', () => {
+    const ids = session.results.filter(r => !r.correct).map(r => r.questionId);
+    els.resultModalBackdrop.classList.remove('open');
+    startSession('review', ids);
+  });
+
+  document.getElementById('closeSettingsBtn').addEventListener('click', () => els.settingsBackdrop.classList.remove('open'));
+  document.getElementById('saveSettingsBtn').addEventListener('click', saveSettings);
+  document.getElementById('resetProgressBtn').addEventListener('click', resetProgress);
+  document.getElementById('regenerateWeekBtn').addEventListener('click', regenerateCurrentWeek);
+
+  els.settingsBackdrop.addEventListener('click', e => {
+    if (e.target === els.settingsBackdrop) els.settingsBackdrop.classList.remove('open');
+  });
+
+  window.addEventListener('resize', () => {
+    if (els.studyScreen.style.display === 'block') resizeCanvas();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      drawing = false;
+      activePointerId = null;
+    } else {
+      refreshForDateChange();
+    }
+  });
+
+  window.addEventListener('focus', refreshForDateChange);
+  window.setInterval(refreshForDateChange, 60 * 1000);
+
+  ensureCurrentAutoWeek();
+  renderHome();
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js', { scope: './' }).catch(error => {
+        console.warn('オフライン機能を準備できませんでした。', error);
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>

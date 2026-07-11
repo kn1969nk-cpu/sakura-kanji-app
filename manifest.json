@@ -1,0 +1,12 @@
+{
+  "name": "さくらの漢字特訓",
+  "short_name": "さくら漢字",
+  "description": "小学校5年生から6年生へ進む、毎週30問の漢字練習アプリです。",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6ff",
+  "theme_color": "#6c63ff"
+}
